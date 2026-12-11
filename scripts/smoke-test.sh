@@ -23,7 +23,7 @@ PNG=$(node scripts/make-test-image.mjs good)
 member() { echo "{\"name\":\"Student $1\",\"roll\":\"R$2\",\"branch\":\"CSE\",\"phone\":\"$3\",\"section\":\"A\"}"; }
 team() { # eventId, teamName, rollPrefix, utr, count
   local m="$(member A "${3}1" 9876543210)"
-  for i in $(seq 2 "$5"); do m="$m,$(member B "$3$i" "")"; done
+  for ((i = 2; i <= $5; i++)); do m="$m,$(member B "$3$i" "")"; done
   echo "{\"eventId\":$1,\"teamName\":\"$2\",\"email\":\"lead@example.com\",\"members\":[$m],\"utr\":\"$4\",\"screenshot\":\"$PNG\",\"consentPrivacy\":true,\"consentFirstYear\":true}"
 }
 post() { printf '%s' "$2" > "$DATA_DIR/body.json"; curl -s -X POST "$B$1" -H "$J" --data-binary @"$DATA_DIR/body.json"; }
@@ -411,6 +411,21 @@ check "close registrations"    '"state":"closed"'          "$(admin PUT /setting
 check "closed blocks register" 'Registrations are closed'  "$(reg "$(team 3 Late Z 999999999999 5)")"
 check "schedule future"        '"state":"upcoming"'        "$(admin PUT /settings '{"regMode":"scheduled","opensAt":"2099-01-01T00:00:00Z","closesAt":""}')"
 check "overview"               '"approved":{"teams":4'     "$(admin GET /overview | sed 's/"status":"approved",//')"
+# Certificates of participation
+check "certificates: template ready"  '"ready":true'       "$(admin GET /certificates)"
+check "certificates: sample"           '%PDF-'               "$(admin GET '/certificates/sample?name=Test%20Person' | head -c 5)"
+check "certificates: needs sign in"    'Please sign in'      "$(curl -s $B/api/admin/certificates)"
+check "certificates: test needs email" 'Enter the email'     "$(admin POST /certificates/test '{"email":"nope"}')"
+check "certificates: test email"       '"ok":true'           "$(admin POST /certificates/test '{"email":"organiser@example.com"}')"
+check "certificates: test has the pdf" '"head":"%PDF-"'      "$(grep 'organiser@example.com' "$MAILS")"
+check "certificates: approved only"    '"eligible":'         "$(admin GET /certificates)"
+check "certificates: start sending"    '"running":true'      "$(admin POST /certificates/send '{}')"
+for i in $(seq 1 60); do admin GET /certificates | grep -q '"running":false' && break; sleep 0.25; done
+check "certificates: run finished"     'Done. Every student' "$(admin GET /certificates)"
+check "certificates: emails written"   'Ideathon-26-Certificate-' "$(grep 'your certificate of participation' "$MAILS" | grep -v organiser@example.com)"
+check "certificates: one per student"  'none'                "$(grep -o 'Ideathon-26-Certificate-[A-Za-z0-9-]*\.pdf' "$MAILS" | sort | uniq -d | grep -q . && echo dupes || echo none)"
+check "certificates: no second copy"   'nobody left'         "$(admin POST /certificates/send '{}')"
+check "certificates: logged"           'certificates.stopped' "$(admin GET /audit)"
 check "audit"                  'registration.approved'     "$(admin GET /audit)"
 check "delete"                 '"ok":true'                 "$(admin DELETE /registrations/3 '{}')"
 check "logout"                 '"ok":true'                 "$(admin POST /logout '{}')"

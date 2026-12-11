@@ -8,6 +8,7 @@ import {
 } from './security.js';
 import { statementRows, matchStatement } from './reconcile.js';
 import { router as teamRoutes } from './admin-teams.js';
+import { router as certificateRoutes } from './admin-certificates.js';
 import { SLOTS, RULES, EVENT_CODE_RE, suggestEventCode, eventCodeTaken } from './participation.js';
 import { openFile, encryptionOn } from './vault.js';
 import { buildTable, toCsv, toXlsx } from './export.js';
@@ -59,10 +60,15 @@ router.post('/logout', express.json({ limit: '1kb' }), (req, res) => {
 // Everything below needs a session (and a CSRF token for writes).
 router.use(requireAdmin);
 const smallJson = express.json({ limit: '100kb' });
-router.use((req, res, next) => (req.path === '/reconcile' ? next() : smallJson(req, res, next))); // reconcile takes bigger uploads
+// These take bigger uploads and set their own limit.
+const BIG_UPLOADS = new Set(['/reconcile']);
+router.use((req, res, next) => (BIG_UPLOADS.has(req.path) ? next() : smallJson(req, res, next)));
 
 // Adding a registration by hand, editing a team, and single student edits.
 router.use(teamRoutes);
+
+// Certificates of participation.
+router.use(certificateRoutes);
 
 // ---------------------------------------------------------------------------
 // Registrations

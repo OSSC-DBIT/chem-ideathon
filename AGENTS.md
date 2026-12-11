@@ -64,6 +64,8 @@ src/mailer.js             SMTP sending, email templates with inline banner and l
 src/verify.js             Email verification codes and tokens (in memory)
 src/reconcile.js          Bank statement parsing and matching
 src/export.js             CSV and Excel export
+src/certificates.js       Fixed certificate template (placeholder found and removed), one PDF per name, the send queue
+src/admin-certificates.js /api/admin/certificates*: summary, sample, test email, send, stop
 
 public/index.html         Public page; js/site.js is its script (the four step registration form)
 public/admin.html         Admin panel; js/admin.js is its script (tabs, team editor, student editor)
@@ -77,6 +79,12 @@ scripts/smoke-test.sh         End to end API tests (about 280 checks)
 scripts/encryption-test.sh    Encryption across restarts: convert, wrong key, key change
 scripts/backup.sh, restore.sh Encrypted backup, and restore with correct file ownership
 scripts/make-test-image.mjs   Test images for the API tests
+scripts/certificate-assets.mjs Takes the pictures out of the certificate PDF for templates/certificate/
+
+assets/certificate-template.pdf  The fixed certificate design with "[Participant Name]" on it. It carries real
+                          signatures and is committed on purpose, by decision of the organisers
+templates/certificate/    The same certificate as an HTML page (preview and printing); the site emails PDFs
+                          made from assets/certificate-template.pdf
 
 docs/                     Student guide, admin guide, deploy, operations, configuration, security,
                           architecture, API reference, testing
@@ -94,6 +102,7 @@ docker-compose.yml        app (Node), nginx, clamav. Only nginx is published, on
 | `members` | Per registration: position (0 is the leader), name, roll, branch, section, phone |
 | `students` | The uploaded list: roll, name, branch, section, phone, email |
 | `organisers` | Username, salt, scrypt hash. The owner account is not here; it lives in `.env` |
+| `certificate_mail` | One row per roll number sent a certificate (or waiting, failed, no email), so nobody gets two |
 | `settings`, `admin_sessions`, `audit` | Admin panel settings as JSON, sessions, activity log |
 
 ## Rules that must hold
