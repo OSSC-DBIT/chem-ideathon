@@ -2,17 +2,14 @@ import express from 'express';
 import { audit } from './db.js';
 import { rateLimit } from './security.js';
 import { clean, EMAIL_RE } from './rules.js';
-import { MAX_STATEMENT_BYTES, UploadError, scanOrThrow, limits } from './uploads.js';
 import { sendMail, messages, MailError } from './mailer.js';
-import {
-  CertificateError, saveTemplate, renderCertificate, startSending, stopSending, summary, jobState,
-} from './certificates.js';
+import { CertificateError, renderCertificate, startSending, stopSending, summary } from './certificates.js';
 
 /*
- * Certificates of participation, from the admin panel:
+ * Certificates of participation, from the admin panel. The certificate design is the fixed
+ * template in assets/certificate-template.pdf (see certificates.js).
  *
  *   GET    /certificates           what will be sent, to how many, who has no email, progress
- *   POST   /certificates/template  upload the certificate PDF (with "[Participant Name]" on it)
  *   GET    /certificates/sample    a sample PDF, to check the layout
  *   POST   /certificates/test      email a sample to one address
  *   POST   /certificates/send      start or carry on sending to every participant
@@ -31,32 +28,6 @@ const fail = (res, err, next) => {
 };
 
 router.get('/certificates', (req, res) => res.json(summary()));
-
-// Template upload: the PDF arrives as base64 in JSON, like the student list.
-router.post(
-  '/certificates/template',
-  express.json({ limit: Math.ceil(MAX_STATEMENT_BYTES * 1.4) + 200 * 1024 }),
-  async (req, res, next) => {
-    if (jobState().running) return res.status(409).json({ error: 'Certificates are being sent right now. Stop sending before changing the template.' });
-    const content = typeof req.body?.content === 'string' ? req.body.content : '';
-    const raw = Buffer.from(content, 'base64');
-    if (raw.length === 0) return res.status(400).json({ error: 'Choose the certificate PDF file.' });
-    if (raw.length > MAX_STATEMENT_BYTES) return res.status(413).json({ error: `That file is too large. The limit is ${limits.statementMb} MB.` });
-    if (raw.subarray(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ error: 'That is not a PDF file. Export the certificate as a PDF and upload that.' });
-    try {
-      await scanOrThrow(raw, 'certificate template');
-      const info = await saveTemplate(raw, req.admin.username);
-      audit(req.admin.username, 'certificates.template', `uploaded, ${Math.round(raw.length / 1024)} kB`);
-      res.json({ template: { uploaded: true, ...info } });
-    } catch (err) {
-      if (err instanceof UploadError) {
-        if (err.signature) audit(req.admin.username, 'upload.blocked', `certificate template, ${err.signature}`);
-        return res.status(err.status).json({ error: err.message });
-      }
-      fail(res, err, next);
-    }
-  },
-);
 
 // A sample certificate. The name can be chosen, to check how a long or unusual name looks.
 router.get('/certificates/sample', async (req, res, next) => {

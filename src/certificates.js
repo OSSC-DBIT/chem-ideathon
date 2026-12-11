@@ -1,19 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { PDFDocument, PDFName, PDFArray, PDFRawStream, PDFRef, StandardFonts, rgb } from 'pdf-lib';
-import { db, tx, DATA_DIR, audit } from './db.js';
-import { sealFile, openFile } from './vault.js';
+import { db, tx, audit } from './db.js';
 import { EMAIL_RE } from './rules.js';
 import { mailConfigured, mailInfo, mailsSentToday, sendMail, messages, MailError } from './mailer.js';
 
 /*
  * Certificates of participation.
  *
- * The organisers upload the certificate as designed (a one page PDF) with the text
- * "[Participant Name]" where the name goes. The server removes that placeholder from the page
- * and writes each student's name in its place, so everything else on the certificate stays exactly
- * as designed. The uploaded PDF is stored encrypted, like every other file.
+ * The certificate as designed is a fixed, built in template: assets/certificate-template.pdf, a one
+ * page PDF with the text "[Participant Name]" where the name goes. The server removes that
+ * placeholder from the page and writes each student's name in its place, so everything else on the
+ * certificate stays exactly as designed. To change the design, replace that file and redeploy.
  *
  * Who gets one: every member of an approved registration, once per roll number (a student in two
  * events gets one certificate). The email comes from the student list, or for a team leader from
@@ -23,8 +23,7 @@ import { mailConfigured, mailInfo, mailsSentToday, sendMail, messages, MailError
  * when an organiser presses Send again, and nobody is sent a certificate twice.
  */
 
-const TEMPLATE_FILE = path.join(DATA_DIR, 'certificate-template.pdf');
-const TEMPLATE_INFO = path.join(DATA_DIR, 'certificate-template.json');
+export const TEMPLATE_FILE = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'assets', 'certificate-template.pdf');
 const PLACEHOLDER_RE = /^\[\s*(participant|student)?\s*name\s*\]$/i;
 const SEND_GAP_MS = Number(process.env.NODE_ENV === 'production' ? 1500 : 50); // be gentle with the mail server
 const MAX_FAILS_IN_A_ROW = 3;
@@ -196,37 +195,25 @@ export async function prepareTemplate(original) {
 }
 
 // ---------------------------------------------------------------------------
-// Storing the template
+// The built in template
 // ---------------------------------------------------------------------------
 let cached = null; // the prepared template, kept in memory
-
-export function templateInfo() {
-  if (!fs.existsSync(TEMPLATE_FILE)) return { uploaded: false };
-  try {
-    return { uploaded: true, ...JSON.parse(openFile(fs.readFileSync(TEMPLATE_INFO)).toString('utf8')) };
-  } catch {
-    return { uploaded: true };
-  }
-}
-
-export async function saveTemplate(original, actor) {
-  const prepared = await prepareTemplate(original);
-  const info = { uploadedAt: new Date().toISOString(), uploadedBy: actor, bytes: original.length };
-  for (const [file, data] of [[TEMPLATE_FILE, original], [TEMPLATE_INFO, Buffer.from(JSON.stringify(info))]]) {
-    const temp = `${file}.tmp`;
-    fs.writeFileSync(temp, sealFile(data), { mode: 0o600 }); // encrypted on disk
-    fs.renameSync(temp, file);
-  }
-  cached = prepared;
-  return info;
-}
+let problem = '';  // why the template cannot be used, if it cannot
 
 async function loadTemplate() {
   if (cached) return cached;
-  if (!fs.existsSync(TEMPLATE_FILE)) throw new CertificateError('Upload the certificate template first.');
-  cached = await prepareTemplate(openFile(fs.readFileSync(TEMPLATE_FILE)));
+  if (!fs.existsSync(TEMPLATE_FILE)) throw new CertificateError('The certificate template file (assets/certificate-template.pdf) is missing from this installation.');
+  cached = await prepareTemplate(fs.readFileSync(TEMPLATE_FILE));
   return cached;
 }
+
+/** Checks the template once at start, so a broken file shows up in the admin panel at once. */
+export const templateReady = loadTemplate().then(() => { problem = ''; }, (err) => {
+  problem = err.message;
+  console.error('certificates: template not usable:', err.message);
+});
+
+export const templateInfo = () => ({ ready: !!cached, problem });
 
 // ---------------------------------------------------------------------------
 // Making one certificate

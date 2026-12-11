@@ -412,13 +412,7 @@ check "closed blocks register" 'Registrations are closed'  "$(reg "$(team 3 Late
 check "schedule future"        '"state":"upcoming"'        "$(admin PUT /settings '{"regMode":"scheduled","opensAt":"2099-01-01T00:00:00Z","closesAt":""}')"
 check "overview"               '"approved":{"teams":4'     "$(admin GET /overview | sed 's/"status":"approved",//')"
 # Certificates of participation
-check "certificates: no template yet"  'Upload the certificate template first' "$(admin POST /certificates/send '{}')"
-cert_template() { printf '{"content":"%s"}' "$(node scripts/make-test-certificate.mjs "$1")" > "$DATA_DIR/cert.json"; admin POST /certificates/template "@$DATA_DIR/cert.json"; }
-check "certificates: needs the placeholder" 'was not found'  "$(cert_template noname)"
-check "certificates: placeholder once" 'more than once'      "$(cert_template twice)"
-check "certificates: only a pdf"       'not a PDF file'      "$(admin POST /certificates/template '{"content":"aGVsbG8gd29ybGQ="}')"
-check "certificates: template saved"   '"uploaded":true'     "$(cert_template good)"
-check "certificates: template encrypted" 'IDT1'              "$(head -c 4 "$DATA_DIR/certificate-template.pdf")"
+check "certificates: template ready"  '"ready":true'       "$(admin GET /certificates)"
 check "certificates: sample"           '%PDF-'               "$(admin GET '/certificates/sample?name=Test%20Person' | head -c 5)"
 check "certificates: needs sign in"    'Please sign in'      "$(curl -s $B/api/admin/certificates)"
 check "certificates: test needs email" 'Enter the email'     "$(admin POST /certificates/test '{"email":"nope"}')"
@@ -431,7 +425,7 @@ check "certificates: run finished"     'Done. Every student' "$(admin GET /certi
 check "certificates: emails written"   'Ideathon-26-Certificate-' "$(grep 'your certificate of participation' "$MAILS" | grep -v organiser@example.com)"
 check "certificates: one per student"  'none'                "$(grep -o 'Ideathon-26-Certificate-[A-Za-z0-9-]*\.pdf' "$MAILS" | sort | uniq -d | grep -q . && echo dupes || echo none)"
 check "certificates: no second copy"   'nobody left'         "$(admin POST /certificates/send '{}')"
-check "certificates: logged"           'certificates.template' "$(admin GET /audit)"
+check "certificates: logged"           'certificates.stopped' "$(admin GET /audit)"
 check "audit"                  'registration.approved'     "$(admin GET /audit)"
 check "delete"                 '"ok":true'                 "$(admin DELETE /registrations/3 '{}')"
 check "logout"                 '"ok":true'                 "$(admin POST /logout '{}')"

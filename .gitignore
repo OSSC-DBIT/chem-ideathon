@@ -3,5 +3,3 @@ data/
 .env
 npm-debug.log
 backups/
-# Pictures taken out of the real certificate (signatures). Never commit them.
-templates/certificate/assets/

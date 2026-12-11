@@ -61,7 +61,7 @@ router.post('/logout', express.json({ limit: '1kb' }), (req, res) => {
 router.use(requireAdmin);
 const smallJson = express.json({ limit: '100kb' });
 // These take bigger uploads and set their own limit.
-const BIG_UPLOADS = new Set(['/reconcile', '/certificates/template']);
+const BIG_UPLOADS = new Set(['/reconcile']);
 router.use((req, res, next) => (BIG_UPLOADS.has(req.path) ? next() : smallJson(req, res, next)));
 
 // Adding a registration by hand, editing a team, and single student edits.

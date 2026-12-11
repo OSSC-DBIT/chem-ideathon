@@ -14,6 +14,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY server.js ./
 COPY src ./src
 COPY public ./public
+COPY assets ./assets
 
 # The SQLite database and payment screenshots live in /data (a volume).
 # The app itself is read only and runs as the unprivileged "node" user.

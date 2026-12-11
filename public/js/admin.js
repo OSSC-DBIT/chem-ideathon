@@ -1083,13 +1083,11 @@
       stat(n.noEmail ? 'bg-orange' : 'bg-white', 'No email address', n.noEmail, n.noEmail ? 'Listed below' : 'Everyone has one'));
 
     const t = c.template;
-    $('#ce-template-state').textContent = t.uploaded
-      ? `Template uploaded${t.uploadedBy ? ` by ${t.uploadedBy}` : ''}${t.uploadedAt ? ` on ${dateTime(t.uploadedAt)}` : ''}. Uploading again replaces it.`
-      : 'No template uploaded yet.';
-    $('#ce-template-state').className = t.uploaded ? 'small' : 'small muted';
+    $('#ce-template-state').textContent = t.ready ? 'The certificate template is ready.' : `The certificate template cannot be used: ${t.problem || 'it is still loading. Refresh in a moment.'}`;
+    $('#ce-template-state').className = t.ready ? 'small' : 'small muted';
     $('#ce-daily').textContent = c.mail.dailyLimit;
-    $('#ce-sample').disabled = !t.uploaded;
-    $('#ce-test').disabled = !t.uploaded || !c.mail.configured;
+    $('#ce-sample').disabled = !t.ready;
+    $('#ce-test').disabled = !t.ready || !c.mail.configured;
 
     const job = c.job;
     const left = Math.max(c.mail.dailyLimit - c.mail.sentToday, 0);
@@ -1099,7 +1097,7 @@
         ? `Sending now (started by ${job.startedBy}): ${job.sent} sent, ${job.failed} failed so far. You can leave this page; sending carries on.`
         : `${job.stopReason ? `Last run: ${job.sent} sent, ${job.failed} failed. ${job.stopReason} ` : ''}Emails left today: ${left} of ${c.mail.dailyLimit}.`;
     $('#ce-send').hidden = job.running;
-    $('#ce-send').disabled = !t.uploaded || !c.mail.configured || n.toSend === 0;
+    $('#ce-send').disabled = !t.ready || !c.mail.configured || n.toSend === 0;
     $('#ce-stop').hidden = !job.running;
 
     $('#ce-problems-card').hidden = c.problems.length === 0;
@@ -1112,22 +1110,8 @@
   }
 
   async function loadCertificates() {
-    $('#ce-limit').textContent = statementLimitMb;
     renderCertificates(await call('/api/admin/certificates'));
   }
-
-  $('#ce-upload').addEventListener('click', guard(async () => {
-    const file = $('#ce-file').files[0];
-    if (!file) throw new Error('Choose the certificate PDF file first.');
-    if (!file.name.toLowerCase().endsWith('.pdf')) throw new Error('The template must be a PDF file.');
-    if (file.size > statementLimitMb * 1024 * 1024) throw new Error(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${statementLimitMb} MB.`);
-    await busy($('#ce-upload'), 'Uploading...', async () => {
-      await call('/api/admin/certificates/template', { method: 'POST', body: { content: toBase64(await file.arrayBuffer()) }, timeout: 120000 });
-    });
-    $('#ce-file').value = '';
-    toast('Template uploaded. Download a sample to check it.');
-    await loadCertificates();
-  }));
 
   $('#ce-sample').addEventListener('click', guard(async () => {
     const name = $('#ce-sample-name').value.trim();

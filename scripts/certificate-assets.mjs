@@ -1,18 +1,14 @@
 // Takes the pictures out of the designed certificate PDF, for the HTML template in templates/certificate/.
-// Usage: node scripts/certificate-assets.mjs <certificate.pdf> [output folder]
-//
-// The pictures include signatures, so the output folder is in .gitignore. Never commit it.
+// Usage: node scripts/certificate-assets.mjs [certificate.pdf] [output folder]
+// Without arguments it reads assets/certificate-template.pdf and writes templates/certificate/assets/.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import sharp from 'sharp';
 import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 
-const [input, out = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'templates', 'certificate', 'assets')] = process.argv.slice(2);
-if (!input) {
-  console.error('Usage: node scripts/certificate-assets.mjs <certificate.pdf> [output folder]');
-  process.exit(1);
-}
+const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+const [input = path.join(ROOT, 'assets', 'certificate-template.pdf'), out = path.join(ROOT, 'templates', 'certificate', 'assets')] = process.argv.slice(2);
 
 const doc = await PDFDocument.load(fs.readFileSync(input));
 const page = doc.getPage(0);

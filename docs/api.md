@@ -184,11 +184,10 @@ statement `line`. Nothing is approved by this call.
 
 | Method and path | Notes |
 | --- | --- |
-| `GET /certificates` | Template state, mail limit, `counts` (`eligible`, `sent`, `toSend`, `failed`, `noEmail`), `problems` (who is not sent yet and why), and the sending `job` |
-| `POST /certificates/template` | `{ content }`: the certificate PDF as base64, with `[Participant Name]` on it. Scanned, checked, stored encrypted. 409 while sending. |
+| `GET /certificates` | Template state (`ready`, `problem`), mail limit, `counts` (`eligible`, `sent`, `toSend`, `failed`, `noEmail`), `problems` (who is not sent yet and why), and the sending `job` |
 | `GET /certificates/sample?name=` | A sample certificate PDF (default name "Sample Student") |
 | `POST /certificates/test` | `{ email, name? }` emails one sample certificate |
-| `POST /certificates/send` | Starts sending in the background (202 with `job`). Carries on from where the last run stopped; never sends to a roll number twice. 400 when there is no template, no email, nobody left, or the daily limit is used up. |
+| `POST /certificates/send` | Starts sending in the background (202 with `job`). Carries on from where the last run stopped; never sends to a roll number twice. 400 when the template cannot be used, email is not set up, nobody is left, or the daily limit is used up. |
 | `POST /certificates/stop` | Stops after the current email |
 
 ### Accounts (owner only for writes)
