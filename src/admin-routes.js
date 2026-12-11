@@ -167,7 +167,7 @@ router.get('/registrations/:id/screenshot', (req, res) => {
   }
 });
 
-function decide(id, status, reason, actor) {
+function decide(id, status, reason, actor, notify = true) {
   const row = getReg.get(id);
   if (!row) return { error: 'Registration not found.', code: 404 };
   if (row.status === 'rejected') {
@@ -176,8 +176,9 @@ function decide(id, status, reason, actor) {
   if (row.status === status) return { ok: true };
   setStatus.run(status, status === 'rejected' ? reason : '', status === 'pending' ? null : actor,
     status === 'pending' ? null : new Date().toISOString(), id);
-  audit(actor, `registration.${status}`, `${row.code} ${row.team_name}${reason ? ` | ${reason}` : ''}`);
+  audit(actor, `registration.${status}`, `${row.code} ${row.team_name}${reason ? ` | ${reason}` : ''}${notify ? '' : ' | no email'}`);
   // Tell the team leader by email (when email is set up). Never blocks or fails the decision.
+  if (!notify) return { ok: true };
   if (status === 'approved') sendMailLater(messages.approved(row.leader_email, { code: row.code, eventTitle: row.event_title, payMethod: row.pay_method }));
   if (status === 'rejected') sendMailLater(messages.rejected(row.leader_email, { code: row.code, eventTitle: row.event_title, reason }));
   return { ok: true };
@@ -203,6 +204,20 @@ router.post('/registrations/bulk-approve', (req, res) => {
       if (row && row.status === 'pending' && decide(id, 'approved', '', req.admin.username).ok) approved += 1;
     }
   });
+  res.json({ approved });
+});
+
+// Approves every pending registration at once, without emailing the teams (to save the daily email
+// limit). Certificates are not affected: they are only sent from the Certificates tab.
+router.post('/registrations/approve-all-pending', (req, res) => {
+  if (req.body?.notify !== false) return res.status(400).json({ error: 'Send { notify: false } to approve every pending registration without email.' });
+  let approved = 0;
+  tx(() => {
+    for (const { id } of db.prepare("SELECT id FROM registrations WHERE status = 'pending' ORDER BY id").all()) {
+      if (decide(id, 'approved', '', req.admin.username, false).ok) approved += 1;
+    }
+  });
+  audit(req.admin.username, 'registrations.approve-all-pending', `${approved} approved without email`);
   res.json({ approved });
 });
 

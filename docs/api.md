@@ -144,6 +144,7 @@ the `X-CSRF-Token` header with the value returned at sign in.
 | `POST /registrations` | Add a registration by hand. `{ eventId, teamName, leaderEmail, utr, note, status, members, override }`. No captcha, code or screenshot. |
 | `PUT /registrations/:id` | Edit a team. `{ teamName, leaderEmail, utr, note, members, override }` replaces the member list; the first member is the leader. Returns `registration` and `amountBefore`. Not for rejected registrations. |
 | `POST /registrations/bulk-approve` | `{ ids: [...] }` |
+| `POST /registrations/approve-all-pending` | `{ notify: false }`. Approves every pending registration and emails nobody. Returns `{ approved }` |
 | `POST /registrations/bulk-reject` | `{ ids: [...], reason }` |
 | `DELETE /registrations/:id` | Deletes it and its screenshot |
 | `GET /export?format=csv\|xlsx\|json&layout=teams\|participants` | Same filters as the list. With `layout=participants`, a `branch` or `section` filter lists only the students who match. |

@@ -568,6 +568,20 @@
     }
   }
   $('#reg-add').addEventListener('click', guard(() => openTeamEditor(null)));
+  $('#reg-approve-all').addEventListener('click', guard(async () => {
+    const o = await call('/api/admin/overview');
+    if (!o.pending.teams) throw new Error('There are no pending registrations to approve.');
+    const ok = await confirmBox({
+      title: 'Approve all pending registrations?',
+      message: `${o.pending.teams} pending registration(s) will be marked as approved. No email is sent to the teams, and no certificates are sent. Only do this once you have checked the payments.`,
+      okText: 'Approve all',
+    });
+    if (!ok) return;
+    const { approved } = await call('/api/admin/registrations/approve-all-pending', { method: 'POST', body: { notify: false } });
+    toast(`${approved} registration(s) approved, no emails sent`);
+    refreshPendingCount();
+    await loadRegistrations();
+  }));
 
   // -------------------------------------------------------------------------
   // One student: add, or correct after a bulk upload
