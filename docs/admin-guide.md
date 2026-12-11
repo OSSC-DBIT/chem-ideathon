@@ -267,6 +267,11 @@ Certificates of participation are emailed from this tab after the event, one PDF
    two events. The email comes from the student list; a team leader without one on the list gets it
    at the email given when registering. Pending and rejected registrations get nothing.
 
+**Download on the website** (on to start with) adds a Certificates section to the public page. The
+team leader of an approved registration enters the registration ID and the leader's phone number and
+downloads one PDF for each member, named by roll number. This uses no email at all, so it is the way
+to give out certificates without using up the daily email limit. Untick it to hide the section.
+
 The site sends at most `MAIL_DAILY_LIMIT` emails a day (400 to start with), counting every other email
 too. When the limit is reached, sending stops and the tab says so; press **Send certificates** again
 the next day and it carries on where it stopped. Nobody is sent a certificate twice, even if you press

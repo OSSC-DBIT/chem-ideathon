@@ -91,8 +91,8 @@ window.UI = (() => {
   }
 
   /** Downloads a file through fetch, so a failure becomes a message and not a broken page. */
-  async function download(url, fallbackName) {
-    const res = await request(url, { method: 'GET' }, 60000);
+  async function download(url, fallbackName, body) {
+    const res = await request(url, body === undefined ? { method: 'GET' } : buildOptions('POST', body), 60000);
     if (!res.ok) {
       const data = await res.json().catch(() => null);
       throw fail(data?.error || STATUS_MESSAGES[res.status] || `Download failed (${res.status}).`, res.status);

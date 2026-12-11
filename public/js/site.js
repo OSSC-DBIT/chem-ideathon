@@ -1,5 +1,5 @@
 (() => {
-  const { $, $$, el, toast, api, rupees, dateTime, busy } = UI;
+  const { $, $$, el, toast, api, download, rupees, dateTime, busy } = UI;
 
   const COLORS = ['bg-yellow', 'bg-pink', 'bg-blue', 'bg-green', 'bg-orange', 'bg-purple'];
   const DRAFT_KEY = 'idt26.draft';
@@ -1044,6 +1044,62 @@
   $('#status-form').addEventListener('submit', (e) => { e.preventDefault(); checkStatus(); });
 
   // -------------------------------------------------------------------------
+  // Certificates: one PDF per team member, downloaded one at a time
+  // -------------------------------------------------------------------------
+  const certFileName = (m) => `Ideathon-26-Certificate-${m.roll.replace(/[^A-Za-z0-9]/g, '-')}.pdf`;
+
+  async function findCertificates() {
+    const out = $('#cert-result');
+    const code = $('#c-code').value.trim().toUpperCase();
+    const phone = $('#c-phone').value.replace(/[\s-]/g, '').replace(/^(\+91|0)/, '');
+    if (!/^IDT26-[A-Z0-9]{3,12}$/.test(code)) {
+      out.replaceChildren(el('div', { className: 'alert error' }, 'Enter the registration ID exactly as shown on your ticket, for example IDT26-PP001.'));
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      out.replaceChildren(el('div', { className: 'alert error' }, "Enter the team leader's 10 digit phone number."));
+      return;
+    }
+    await busy($('#c-submit'), 'Finding...', async () => {
+      try {
+        const t = await api('/api/certificates', { method: 'POST', body: { code, phone } });
+        const save = (m, button) => busy(button, 'Downloading...', async () => {
+          try {
+            await download('/api/certificates/pdf', certFileName(m), { code, phone, position: m.position });
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+        const rows = t.members.map((m) => {
+          const button = el('button', { type: 'button', className: 'btn sm white' }, 'Download');
+          button.addEventListener('click', () => save(m, button));
+          return { m, button, row: el('li', { className: 'cert-row' },
+            el('span', {}, el('strong', {}, m.name), el('small', {}, ` ${m.roll}${m.position === 0 ? ', team leader' : ''}`)), button) };
+        });
+        const all = el('button', { type: 'button', className: 'btn sm dark' }, `Download all ${rows.length}`);
+        all.addEventListener('click', () => busy(all, 'Downloading...', async () => {
+          for (const r of rows) {
+            try {
+              await download('/api/certificates/pdf', certFileName(r.m), { code, phone, position: r.m.position });
+            } catch (err) {
+              toast(`${r.m.name}: ${err.message}`, 'error');
+            }
+            await new Promise((resolve) => { setTimeout(resolve, 400); }); // browsers drop downloads fired too close together
+          }
+        }));
+        out.replaceChildren(el('div', { className: 'alert ok' },
+          el('p', {}, el('strong', {}, `${t.code}: ${t.eventTitle}`), `, ${t.teamName}`),
+          el('p', { className: 'small' }, 'One certificate for each member. Download them here and share each one with that member.'),
+          el('ul', { className: 'cert-list' }, ...rows.map((r) => r.row)),
+          rows.length > 1 && el('p', {}, all)));
+      } catch (err) {
+        out.replaceChildren(el('div', { className: 'alert error' }, err.message));
+      }
+    });
+  }
+  $('#cert-form').addEventListener('submit', (e) => { e.preventDefault(); findCertificates(); });
+
+  // -------------------------------------------------------------------------
   // Boot
   // -------------------------------------------------------------------------
   async function load(first = true) {
@@ -1058,6 +1114,8 @@
       return;
     }
     $('#load-error').hidden = true;
+    $('#certificates').hidden = !info.certificateDownloads;
+    $('#nav-cert').hidden = !info.certificateDownloads;
     let lostEvent = '';
     if (event) {
       const fresh = info.events.find((e) => e.id === event.id);

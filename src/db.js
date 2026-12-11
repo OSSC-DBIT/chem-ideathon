@@ -250,6 +250,7 @@ const DEFAULT_SETTINGS = {
   rosterRequired: false,      // only roll numbers on the uploaded student list may register
   matchLeaderPhone: false,    // the leader's phone must match the phone on the student list
   emailVerification: false,   // the leader must confirm their email with a code before paying
+  certificateDownloads: true, // team leaders of approved registrations may download their team's certificates
 };
 
 const selectSettings = db.prepare('SELECT key, value FROM settings');
