@@ -59,6 +59,9 @@ Warnings that can appear at the top:
   that frees their slots and roll numbers.
 - **Approve payment** confirms the team. **Reject** needs a reason; the team sees it in their status
   and by email. **Move back to pending** undoes an approval.
+- **Approve all pending without email** (above the filters) approves every pending registration at
+  once and sends no email to the teams, which saves the daily email limit. It does not send
+  certificates. Use it only once every pending payment has been checked; the activity log records it.
 - A rejected registration cannot be reopened. Rejecting frees the team's slot, roll numbers and
   transaction ID, so they can register again.
 - **Delete** removes the registration and its screenshot for good.
