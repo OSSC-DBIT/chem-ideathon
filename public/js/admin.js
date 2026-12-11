@@ -1114,6 +1114,7 @@
     $('#ce-send').disabled = !t.ready || !c.mail.configured || n.toSend === 0;
     $('#ce-stop').hidden = !job.running;
     $('#ce-downloads').checked = !!c.downloads;
+    $('#ce-downloads').disabled = typeof c.downloads !== 'boolean'; // an older server does not know this setting
 
     $('#ce-problems-card').hidden = c.problems.length === 0;
     $('#ce-problems').replaceChildren(...c.problems.map((p) =>
@@ -1160,7 +1161,10 @@
 
   $('#ce-downloads').addEventListener('change', guard(async () => {
     try {
-      await call('/api/admin/settings', { method: 'PUT', body: { certificateDownloads: $('#ce-downloads').checked } });
+      const r = await call('/api/admin/settings', { method: 'PUT', body: { certificateDownloads: $('#ce-downloads').checked } });
+      if (typeof r.settings?.certificateDownloads !== 'boolean') {
+        throw new Error('Not saved: the server is running an older version of the site. Restart or redeploy it (docker compose up -d --build), then try again.');
+      }
       toast($('#ce-downloads').checked ? 'Certificates can now be downloaded on the website.' : 'Certificate downloads are off.');
     } finally {
       await loadCertificates();
