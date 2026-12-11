@@ -1,0 +1,86 @@
+/*
+ * Certificate layout. Every position is in points (pt), taken from the designed PDF
+ * (page 841.89 x 473.75 pt). PDF positions are measured from the bottom left; here they are
+ * from the top left: top = 473.75 - y - height. Text lines are placed by their baseline:
+ * top = 473.75 - baseline - 0.84 * font size.
+ */
+:root {
+  --ink: #141414;
+  --navy: #0d2640;
+  --teal: #1f6f78;
+  --rule: #2c3e50;
+  --serif: 'Liberation Serif', 'Times New Roman', Times, serif;
+  --sans: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+}
+
+@page { size: 841.89pt 473.75pt; margin: 0; }
+
+* { box-sizing: border-box; margin: 0; }
+
+body { background: #d9dee3; }
+
+.certificate {
+  position: relative;
+  width: 841.89pt;
+  height: 473.75pt;
+  margin: 24px auto;
+  overflow: hidden;
+  background: #f4f7f9;
+  color: var(--ink);
+  font-family: var(--serif);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media print {
+  body { background: none; }
+  .certificate { margin: 0; box-shadow: none; }
+}
+
+/* Pictures */
+.certificate img { position: absolute; display: block; }
+.bg { left: 0; top: 0; width: 100%; height: 100%; }
+.logo-college { left: 68.4pt; top: 35.95pt; width: 76.85pt; height: 86.4pt; }
+.logo-trust { left: 679.75pt; top: 35.95pt; width: 93.75pt; height: 86.4pt; }
+.seal { left: 389.25pt; top: 265pt; width: 63.25pt; height: 72pt; }
+.sign-coordinator { left: 155.5pt; top: 328.4pt; width: 60.85pt; height: 56.15pt; }
+.sign-hod { left: 382.6pt; top: 339.9pt; width: 76.55pt; height: 44.65pt; }
+.sign-principal { left: 582.1pt; top: 356.05pt; width: 147.6pt; height: 28.5pt; }
+
+/* Centred lines of text */
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: normal;
+}
+.trust { top: 36.12pt; font-size: 12pt; }
+.vtu { top: 49.81pt; font-size: 11pt; }
+.college { top: 64.24pt; font-size: 19pt; color: #0a0a0a; -webkit-text-stroke: 0.6pt #0a0a0a; }
+.address { top: 86.31pt; font-size: 11pt; }
+.department { top: 101.07pt; font-size: 12pt; color: var(--navy); -webkit-text-stroke: 0.4pt var(--navy); }
+.event { top: 125.09pt; font-size: 14pt; color: var(--teal); -webkit-text-stroke: 0.45pt var(--teal); }
+.title { top: 143.11pt; font-family: var(--sans); font-size: 26pt; color: var(--navy); -webkit-text-stroke: 0.85pt var(--navy); }
+.presented { top: 181.17pt; font-size: 12pt; }
+.name { top: 201.32pt; font-family: var(--sans); font-size: 17pt; color: var(--navy); font-weight: bold; }
+.reason { top: 234.37pt; font-size: 12pt; }
+
+/* Signature lines and the names under them */
+.signatory {
+  position: absolute;
+  top: 388pt;
+  width: 180pt;
+  border-top: 1pt solid var(--rule);
+  padding-top: 4.5pt;
+  text-align: center;
+  font-size: 11pt;
+  line-height: 12.65pt;
+}
+.signatory .role { -webkit-text-stroke: 0.35pt var(--ink); }
+.coordinator { left: 96pt; }
+.hod { left: 330.9pt; }
+.principal { left: 565.9pt; }

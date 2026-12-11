@@ -250,9 +250,40 @@ email on the list is wrong, fix the list (Add to the list and update existing, w
   up in the section filter and in exports. Untick it to accept only the sections in your list.
 - **Organiser accounts**: add and remove organisers (owner only). Organisers can change their own password here.
 
+## Certificates
+
+Certificates of participation are emailed from this tab after the event, one PDF per student.
+
+1. **Upload the template.** Export the designed certificate as a one page PDF with the text
+   `[Participant Name]` where the name goes. It must be ordinary text in the PDF, not part of a picture.
+   The site removes that text and prints each name in its place, centred, in the same size and colour.
+   Long names are made smaller so they fit. The file is virus scanned and stored encrypted.
+2. **Check a sample.** Download a sample PDF (type a long name to see how it fits), and email one to
+   yourself to see the email as a student will.
+3. **Send.** Every member of an **approved** registration gets one certificate, even if they were in
+   two events. The email comes from the student list; a team leader without one on the list gets it
+   at the email given when registering. Pending and rejected registrations get nothing.
+
+The site sends at most `MAIL_DAILY_LIMIT` emails a day (400 to start with), counting every other email
+too. When the limit is reached, sending stops and the tab says so; press **Send certificates** again
+the next day and it carries on where it stopped. Nobody is sent a certificate twice, even if you press
+Send again or the server restarts. **Stop sending** stops after the current email. A restart also
+stops a run; press Send to carry on.
+
+Students with no email address, and emails that could not be sent, are listed under **Not sent yet**.
+Add or correct the email under Student list, then press Send again. A name with letters the certificate
+font cannot print (it covers English letters and common accents) is listed there too; correct the
+name or send that certificate by hand.
+
+The emailed PDF is made from the uploaded template, so it always looks exactly like the design.
+`templates/certificate/` holds the same design as an HTML page (for previews and printing one by
+hand); see the comment at the top of `certificate.html`. Its pictures include real signatures and are
+never committed.
+
 ## Activity log
 
-Every sign in, failed sign in, approval, rejection, deletion, export, import and settings change, with
+Every sign in, failed sign in, approval, rejection, deletion, export, import, settings change and
+certificate action (template upload, sample email, each sending run with how many were sent), with
 the account that did it and the time. Use it when you need to know who approved something.
 
 ## Handling common situations

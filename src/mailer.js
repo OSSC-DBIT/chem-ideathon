@@ -93,15 +93,19 @@ export const mailsSentToday = () => countForToday();
 export class MailError extends Error {}
 
 /** Sends one email. Throws MailError with a message that is safe to show to people. */
-export async function sendMail({ to, subject, text, html }) {
+export async function sendMail({ to, subject, text, html, attachments = [] }) {
   if (!mailConfigured) throw new MailError('Email is not set up on this site.');
   if (countForToday() >= DAILY_LIMIT) {
     console.error('mail: daily limit reached');
     throw new MailError('The site has sent too many emails today. Please contact the coordinator.');
   }
   try {
-    if (TEST_FILE) fs.appendFileSync(TEST_FILE, `${JSON.stringify({ to, subject, text })}\n`);
-    else await (await getTransporter()).sendMail({ from: FROM, to, subject, text, html, attachments: html ? INLINE_IMAGES : [] });
+    if (TEST_FILE) {
+      const files = attachments.map((a) => ({ filename: a.filename, bytes: a.content?.length || 0, head: a.content ? a.content.subarray(0, 5).toString('latin1') : '' }));
+      fs.appendFileSync(TEST_FILE, `${JSON.stringify({ to, subject, text, ...(files.length ? { attachments: files } : {}) })}\n`);
+    } else {
+      await (await getTransporter()).sendMail({ from: FROM, to, subject, text, html, attachments: [...(html ? INLINE_IMAGES : []), ...attachments] });
+    }
     sentToday += 1;
   } catch (err) {
     console.error(`mail: sending failed (${err.code || err.name}): ${err.message}`);
@@ -212,6 +216,14 @@ export const messages = {
       'You can register again on the site with the correct details. If you think this is a mistake, contact the event coordinator.',
     ];
     return { to, subject: `Ideathon '26: registration not accepted (${r.code})`, text: plain(lines), html: layout('Registration not accepted', lines) };
+  },
+  certificate(to, r) {
+    const lines = [
+      `Dear ${r.name},`,
+      'Thank you for taking part in Ideathon \'26, held by the Department of Chemistry. Your certificate of participation is attached to this email as a PDF file.',
+      'Download it and keep a copy. If your name is spelt wrongly on it, contact the event coordinator.',
+    ];
+    return { to, subject: 'Ideathon \'26: your certificate of participation', text: plain(lines), html: layout('Your certificate of participation', lines) };
   },
   test(to) {
     const lines = ['This is a test email from the Ideathon \'26 registration site. If you can read it, outgoing email is working.'];

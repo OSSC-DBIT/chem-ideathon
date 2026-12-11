@@ -183,6 +183,17 @@ db.exec(`
     action TEXT NOT NULL,
     detail TEXT NOT NULL DEFAULT ''
   );
+
+  -- Certificates of participation: one row per roll number, so nobody is sent a certificate twice.
+  CREATE TABLE IF NOT EXISTS certificate_mail (
+    roll     TEXT PRIMARY KEY,
+    name     TEXT NOT NULL,
+    email    TEXT NOT NULL DEFAULT '',
+    status   TEXT NOT NULL DEFAULT 'pending', -- pending | sent | failed | no_email
+    attempts INTEGER NOT NULL DEFAULT 0,
+    error    TEXT NOT NULL DEFAULT '',
+    sent_at  TEXT
+  );
 `);
 
 // Columns added after the first release. Safe to run on every start.

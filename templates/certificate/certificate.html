@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  Ideathon '26 certificate of participation, as an HTML template.
+
+  A copy of the designed certificate (DOC-20261211-WA0002.pdf), rebuilt in HTML and CSS with the same
+  positions, sizes and colours. Open it in a browser; add ?name=Your%20Name to the address to fill in the
+  name. Printing it (landscape, no margins, background graphics on) gives a one page certificate.
+
+  The pictures (background, logos, seal, signatures) are not in git, because they include real
+  signatures. Create them from the designed PDF first:
+
+      node scripts/certificate-assets.mjs path/to/certificate.pdf
+
+  The certificates emailed by the site are made from the uploaded PDF itself (Admin > Certificates),
+  not from this file, so they match the design exactly. If you change the wording here, change the
+  design PDF too and upload it again.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate of Participation - Ideathon '26</title>
+  <link rel="stylesheet" href="certificate.css">
+  <script src="certificate.js" defer></script>
+</head>
+<body>
+  <main class="certificate" aria-label="Certificate of participation">
+    <img class="bg" src="assets/im4.jpg" alt="">
+    <img class="logo-college" src="assets/im5.png" alt="Don Bosco Institute of Technology logo">
+    <img class="logo-trust" src="assets/im6.png" alt="Wayanamac Education Trust logo">
+
+    <p class="line trust">Wayanamac Education Trust &reg;</p>
+    <p class="line vtu">An Autonomous Institute Under VTU</p>
+    <p class="line college">DON BOSCO INSTITUTE OF TECHNOLOGY</p>
+    <p class="line address">Mysore Road, Kumbalagodu, Bengaluru-560074</p>
+    <p class="line department">DEPARTMENT OF CHEMISTRY</p>
+
+    <p class="line event">IDEATHON</p>
+    <h1 class="line title">CERTIFICATE OF PARTICIPATION</h1>
+    <p class="line presented">This is proudly presented to</p>
+    <p class="line name" id="participant-name">[Participant Name]</p>
+    <p class="line reason">For active participation in the events at the IDEATHON held on 28th November 2026.</p>
+
+    <img class="seal" src="assets/im8.png" alt="Ideathon 2026 seal">
+
+    <img class="sign sign-coordinator" src="assets/im7.png" alt="">
+    <img class="sign sign-hod" src="assets/im9.png" alt="">
+    <img class="sign sign-principal" src="assets/im10.png" alt="">
+
+    <div class="signatory coordinator">
+      <p class="role">Event Coordinator</p>
+    </div>
+    <div class="signatory hod">
+      <p class="role">Head of Department</p>
+      <p>Department of Chemistry</p>
+    </div>
+    <div class="signatory principal">
+      <p class="role">Dr. B. S. Narasabhushana</p>
+      <p>Principal</p>
+    </div>
+  </main>
+</body>
+</html>

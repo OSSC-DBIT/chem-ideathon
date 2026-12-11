@@ -44,6 +44,7 @@
         <button role="tab" data-tab="reconcile">Bank statement</button>
         <button role="tab" data-tab="events">Events</button>
         <button role="tab" data-tab="students">Student list</button>
+        <button role="tab" data-tab="certificates">Certificates</button>
         <button role="tab" data-tab="settings">Settings</button>
         <button role="tab" data-tab="activity">Activity log</button>
       </div>
@@ -294,6 +295,60 @@
           <p class="empty" id="ro-empty" hidden>No students to show.</p>
         </div>
         <p class="hint" id="ro-more"></p>
+      </section>
+
+      <!-- Certificates -->
+      <section data-view="certificates" hidden>
+        <div class="stats" id="ce-stats"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>1. Certificate template</h3>
+            <p>Upload the certificate as a one page PDF, exactly as designed, with the text <strong>[Participant Name]</strong> where the name goes. The site removes that text and prints each student's name in its place, centred, in the same colour and size.</p>
+            <p id="ce-template-state" class="small"></p>
+            <div class="field">
+              <label for="ce-file">Certificate PDF (up to <span id="ce-limit">5</span> MB)</label>
+              <input id="ce-file" type="file" accept=".pdf,application/pdf">
+            </div>
+            <p><button type="button" class="btn" id="ce-upload">Upload template</button></p>
+            <p class="hint">The file is virus scanned and stored encrypted. It is never shown on the public site.</p>
+          </div>
+          <div class="card">
+            <h3>2. Check a sample</h3>
+            <div class="field">
+              <label for="ce-sample-name">Name to print on the sample</label>
+              <input id="ce-sample-name" type="text" maxlength="80" placeholder="Sample Student">
+            </div>
+            <p><button type="button" class="btn white" id="ce-sample">Download sample PDF</button></p>
+            <div class="field">
+              <label for="ce-test-email">Email a sample to</label>
+              <input id="ce-test-email" type="email" maxlength="120" placeholder="your.name@example.com">
+            </div>
+            <p><button type="button" class="btn white" id="ce-test">Send sample email</button></p>
+          </div>
+        </div>
+
+        <div class="card bg-yellow">
+          <h3>3. Send to every participant</h3>
+          <p>Every member of an <strong>approved</strong> registration gets one certificate, even if they took part in two events. It goes to the email on the student list (for a team leader, the email given when registering if the list has none).</p>
+          <p class="small">The site sends at most <span id="ce-daily">400</span> emails a day. When the limit is reached, sending stops; press Send again the next day and it carries on. Nobody is sent a certificate twice.</p>
+          <p id="ce-job" class="small"></p>
+          <p>
+            <button type="button" class="btn green" id="ce-send">Send certificates</button>
+            <button type="button" class="btn white" id="ce-stop" hidden>Stop sending</button>
+          </p>
+        </div>
+
+        <div class="card table-card" id="ce-problems-card" hidden>
+          <h3>Not sent yet</h3>
+          <p class="small">Add or correct the email under Student list, then press Send again.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Roll Number</th><th>Name</th><th>Problem</th></tr></thead>
+              <tbody id="ce-problems"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- Settings -->

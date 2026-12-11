@@ -71,7 +71,7 @@
   // -------------------------------------------------------------------------
   const loaders = {
     overview: loadOverview, registrations: loadRegistrations, reconcile: async () => {}, events: loadEvents, students: loadStudents,
-    settings: loadSettings, activity: loadActivity,
+    certificates: loadCertificates, settings: loadSettings, activity: loadActivity,
   };
 
   function openTab(name) {
@@ -1066,6 +1066,104 @@
     $('#audit-rows').replaceChildren(...entries.map((a) =>
       el('tr', {}, el('td', { className: 'nowrap' }, dateTime(a.at)), el('td', {}, a.actor), el('td', { className: 'nowrap' }, a.action), el('td', {}, a.detail))));
   }
+
+  // -------------------------------------------------------------------------
+  // Certificates
+  // -------------------------------------------------------------------------
+  let certPoll = null;
+
+  function renderCertificates(c) {
+    const stat = (cls, label, big, line) =>
+      el('div', { className: `card stat ${cls}` }, el('p', { className: 'label' }, label), el('b', {}, String(big)), el('p', {}, line));
+    const n = c.counts;
+    $('#ce-stats').replaceChildren(
+      stat('bg-white', 'Participants', n.eligible, 'Members of approved registrations, one per roll number'),
+      stat('bg-green', 'Certificates sent', n.sent, n.eligible ? `${n.eligible - n.sent} still to go` : 'Nobody to send to yet'),
+      stat(n.toSend ? 'bg-yellow' : 'bg-white', 'Ready to send', n.toSend, n.failed ? `${n.failed} of them failed before and will be tried again` : 'Have an email address'),
+      stat(n.noEmail ? 'bg-orange' : 'bg-white', 'No email address', n.noEmail, n.noEmail ? 'Listed below' : 'Everyone has one'));
+
+    const t = c.template;
+    $('#ce-template-state').textContent = t.uploaded
+      ? `Template uploaded${t.uploadedBy ? ` by ${t.uploadedBy}` : ''}${t.uploadedAt ? ` on ${dateTime(t.uploadedAt)}` : ''}. Uploading again replaces it.`
+      : 'No template uploaded yet.';
+    $('#ce-template-state').className = t.uploaded ? 'small' : 'small muted';
+    $('#ce-daily').textContent = c.mail.dailyLimit;
+    $('#ce-sample').disabled = !t.uploaded;
+    $('#ce-test').disabled = !t.uploaded || !c.mail.configured;
+
+    const job = c.job;
+    const left = Math.max(c.mail.dailyLimit - c.mail.sentToday, 0);
+    $('#ce-job').textContent = !c.mail.configured
+      ? 'Email is not set up on this site, so certificates cannot be sent. See Student list for the email settings.'
+      : job.running
+        ? `Sending now (started by ${job.startedBy}): ${job.sent} sent, ${job.failed} failed so far. You can leave this page; sending carries on.`
+        : `${job.stopReason ? `Last run: ${job.sent} sent, ${job.failed} failed. ${job.stopReason} ` : ''}Emails left today: ${left} of ${c.mail.dailyLimit}.`;
+    $('#ce-send').hidden = job.running;
+    $('#ce-send').disabled = !t.uploaded || !c.mail.configured || n.toSend === 0;
+    $('#ce-stop').hidden = !job.running;
+
+    $('#ce-problems-card').hidden = c.problems.length === 0;
+    $('#ce-problems').replaceChildren(...c.problems.map((p) =>
+      el('tr', {}, el('td', { className: 'nowrap' }, p.roll), el('td', {}, p.name), el('td', {}, p.problem))));
+
+    // While a run is going, refresh every few seconds (only while this tab is open).
+    clearTimeout(certPoll);
+    if (job.running) certPoll = setTimeout(() => { if (currentTab === 'certificates' && signedIn) guard(loadCertificates)(); }, 4000);
+  }
+
+  async function loadCertificates() {
+    $('#ce-limit').textContent = statementLimitMb;
+    renderCertificates(await call('/api/admin/certificates'));
+  }
+
+  $('#ce-upload').addEventListener('click', guard(async () => {
+    const file = $('#ce-file').files[0];
+    if (!file) throw new Error('Choose the certificate PDF file first.');
+    if (!file.name.toLowerCase().endsWith('.pdf')) throw new Error('The template must be a PDF file.');
+    if (file.size > statementLimitMb * 1024 * 1024) throw new Error(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${statementLimitMb} MB.`);
+    await busy($('#ce-upload'), 'Uploading...', async () => {
+      await call('/api/admin/certificates/template', { method: 'POST', body: { content: toBase64(await file.arrayBuffer()) }, timeout: 120000 });
+    });
+    $('#ce-file').value = '';
+    toast('Template uploaded. Download a sample to check it.');
+    await loadCertificates();
+  }));
+
+  $('#ce-sample').addEventListener('click', guard(async () => {
+    const name = $('#ce-sample-name').value.trim();
+    await busy($('#ce-sample'), 'Preparing...', () =>
+      download(`/api/admin/certificates/sample${name ? `?name=${encodeURIComponent(name)}` : ''}`, 'certificate-sample.pdf'));
+  }));
+
+  $('#ce-test').addEventListener('click', guard(async () => {
+    const email = $('#ce-test-email').value.trim();
+    if (!email) throw new Error('Enter the email address to send the sample to.');
+    await busy($('#ce-test'), 'Sending...', () =>
+      call('/api/admin/certificates/test', { method: 'POST', body: { email, name: $('#ce-sample-name').value.trim() }, timeout: 60000 }));
+    toast(`Sample sent to ${email}.`);
+    await loadCertificates();
+  }));
+
+  $('#ce-send').addEventListener('click', guard(async () => {
+    const c = await call('/api/admin/certificates');
+    const n = c.counts;
+    const today = Math.min(n.toSend, Math.max(c.mail.dailyLimit - c.mail.sentToday, 0));
+    const ok = await confirmBox({
+      title: 'Send certificates?',
+      message: `${n.toSend} student(s) will be emailed their certificate${today < n.toSend ? `. ${today} can go today because of the daily email limit; press Send again tomorrow for the rest` : ''}. Emails cannot be called back once sent. Have you checked a sample?`,
+      okText: 'Send certificates',
+    });
+    if (!ok) return;
+    await call('/api/admin/certificates/send', { method: 'POST' });
+    toast('Sending has started.');
+    await loadCertificates();
+  }));
+
+  $('#ce-stop').addEventListener('click', guard(async () => {
+    await call('/api/admin/certificates/stop', { method: 'POST' });
+    toast('Sending will stop after the current email.');
+    await loadCertificates();
+  }));
 
   // -------------------------------------------------------------------------
   // Boot
