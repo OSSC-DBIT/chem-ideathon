@@ -432,6 +432,20 @@ check "approve all pending"    '"approved":'               "$(admin POST /regist
 check "none left pending"      '"registrations":[]'        "$(admin GET '/registrations?status=pending')"
 check "approve all sends no email" 'same'                  "$(sleep 1; [[ $(wc -l < "$MAILS") -eq $MAILS_BEFORE ]] && echo same || echo changed)"
 check "approve all is logged"  'approved without email'    "$(admin GET /audit)"
+# Certificates downloaded by the team leader on the public page
+APR=$(admin GET '/registrations?status=approved')
+CC=$(printf '%s' "$APR" | sed 's/.*"code":"\([^"]*\)".*/\1/')
+CP=$(printf '%s' "$APR" | sed 's/.*"leaderPhone":"\([^"]*\)".*/\1/')
+check "public shows certificates"  '"certificateDownloads":true' "$(curl -s $B/api/public)"
+check "cert list for the team"     '"members":[{"position":0'  "$(post /api/certificates "{\"code\":\"$CC\",\"phone\":\"$CP\"}")"
+check "cert wrong phone"           'No registration found'     "$(post /api/certificates "{\"code\":\"$CC\",\"phone\":\"9000000000\"}")"
+check "cert pdf for a member"      '%PDF-'                     "$(post /api/certificates/pdf "{\"code\":\"$CC\",\"phone\":\"$CP\",\"position\":0}" | head -c 5)"
+check "cert pdf unknown member"    'not in this team'          "$(post /api/certificates/pdf "{\"code\":\"$CC\",\"phone\":\"$CP\",\"position\":40}")"
+REJ=$(admin GET '/registrations?status=rejected')
+check "cert not for rejected"      'only for confirmed'        "$(post /api/certificates "{\"code\":\"$(printf '%s' "$REJ" | sed 's/.*"code":"\([^"]*\)".*/\1/')\",\"phone\":\"$(printf '%s' "$REJ" | sed 's/.*"leaderPhone":"\([^"]*\)".*/\1/')\"}")"
+check "cert downloads off"         '"certificateDownloads":false' "$(admin PUT /settings '{"certificateDownloads":false}')"
+check "cert refused when off"      'cannot be downloaded yet'  "$(post /api/certificates "{\"code\":\"$CC\",\"phone\":\"$CP\"}")"
+check "cert downloads back on"     '"certificateDownloads":true' "$(admin PUT /settings '{"certificateDownloads":true}')"
 check "audit"                  'registration.approved'     "$(admin GET /audit)"
 check "delete"                 '"ok":true'                 "$(admin DELETE /registrations/3 '{}')"
 check "logout"                 '"ok":true'                 "$(admin POST /logout '{}')"

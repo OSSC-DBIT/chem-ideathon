@@ -116,6 +116,17 @@ registration as `verifyToken`. Five wrong codes cancel the code.
 `{ "code": "IDT26-PP001", "phone": "9876500001" }` returns the status, the reject reason if any, the
 team, event, size, amount and time. `404` when the pair does not match.
 
+### `POST /api/certificates`
+
+`{ "code": "IDT26-PP001", "phone": "9876500001" }` returns `{ code, eventTitle, teamName, members: [{ position, name, roll }] }`
+for an approved registration. `404` when the pair does not match, `409` when it is not approved, `403`
+when the organisers have turned certificate downloads off (setting `certificateDownloads`).
+
+### `POST /api/certificates/pdf`
+
+The same body plus `"position"` (0 is the leader) returns that member's certificate as a PDF
+attachment. Same errors as above, and `404` for a position that is not in the team.
+
 ### `GET /healthz`
 
 `{ "ok": true }`. Used by Docker's health check.
@@ -203,6 +214,6 @@ statement `line`. Nothing is approved by this call.
 
 | Method and path | Notes |
 | --- | --- |
-| `GET /settings`, `PUT /settings` | Any subset of: `regMode`, `opensAt`, `closesAt`, `upiId`, `upiName`, `paymentMode` (`upi` or `cash`), `cashNote`, `instructions` (text, one per line, or an array), `eventName`, `eventDate`, `venue`, `notice`, `contactName`, `contactPhone`, `participation` (`perHalf`, `one` or `any`), `branches`, `sections`, `allowOtherSection`, `rosterRequired`, `matchLeaderPhone`, `emailVerification` |
+| `GET /settings`, `PUT /settings` | Any subset of: `regMode`, `opensAt`, `closesAt`, `upiId`, `upiName`, `paymentMode` (`upi` or `cash`), `cashNote`, `instructions` (text, one per line, or an array), `eventName`, `eventDate`, `venue`, `notice`, `contactName`, `contactPhone`, `participation` (`perHalf`, `one` or `any`), `branches`, `sections`, `allowOtherSection`, `rosterRequired`, `matchLeaderPhone`, `emailVerification`, `certificateDownloads` |
 | `GET /overview` | Totals, event fill, scanner and encryption state, student list summary |
 | `GET /audit` | The last 300 activity log entries |

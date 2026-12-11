@@ -596,6 +596,7 @@ router.put('/settings', (req, res) => {
     patch.rosterRequired = b.rosterRequired === true;
   }
   if ('matchLeaderPhone' in b) patch.matchLeaderPhone = b.matchLeaderPhone === true;
+  if ('certificateDownloads' in b) patch.certificateDownloads = b.certificateDownloads === true;
   if ('emailVerification' in b) {
     if (b.emailVerification === true && !mailConfigured) {
       return res.status(400).json({ error: 'Email is not set up yet. Add the SMTP settings to the .env file and restart, then send a test email.' });

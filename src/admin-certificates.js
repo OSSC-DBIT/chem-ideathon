@@ -1,5 +1,5 @@
 import express from 'express';
-import { audit } from './db.js';
+import { audit, getSettings } from './db.js';
 import { rateLimit } from './security.js';
 import { clean, EMAIL_RE } from './rules.js';
 import { sendMail, messages, MailError } from './mailer.js';
@@ -27,7 +27,7 @@ const fail = (res, err, next) => {
   return next(err);
 };
 
-router.get('/certificates', (req, res) => res.json(summary()));
+router.get('/certificates', (req, res) => res.json({ ...summary(), downloads: getSettings().certificateDownloads }));
 
 // A sample certificate. The name can be chosen, to check how a long or unusual name looks.
 router.get('/certificates/sample', async (req, res, next) => {

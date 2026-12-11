@@ -13,6 +13,7 @@ import { createCaptcha, verifyCaptcha } from './captcha.js';
 import { sealFile } from './vault.js';
 import { getStudent, maskEmail, maskName, tidySection } from './roster.js';
 import { mailConfigured, sendMailLater, messages } from './mailer.js';
+import { CertificateError, renderCertificate, templateInfo } from './certificates.js';
 import { sendCode, checkCode, tokenValid, useToken, hasLiveChallenge, VerifyError } from './verify.js';
 
 export const router = express.Router();
@@ -57,6 +58,13 @@ const findStatus = db.prepare(`
   WHERE r.code = ? AND r.leader_phone = ?
 `);
 
+const findForCertificate = db.prepare(`
+  SELECT r.id, r.code, r.team_name, r.status, e.title AS event_title
+  FROM registrations r JOIN events e ON e.id = r.event_id
+  WHERE r.code = ? AND r.leader_phone = ?
+`);
+const certificateMembers = db.prepare('SELECT position, name, roll FROM members WHERE registration_id = ? ORDER BY position');
+
 // ---------------------------------------------------------------------------
 // Public info
 // ---------------------------------------------------------------------------
@@ -78,6 +86,7 @@ router.get('/public', (req, res) => {
     branches: settings.branches,
     sections: settings.sections,
     allowOtherSection: settings.allowOtherSection,
+    certificateDownloads: settings.certificateDownloads && templateInfo().ready,
     contactName: settings.contactName,
     contactPhone: settings.contactPhone,
     registration: registrationState(settings),
@@ -561,5 +570,63 @@ router.post(
       rejectReason: row.reject_reason,
       createdAt: row.created_at,
     });
+  },
+);
+
+// ---------------------------------------------------------------------------
+// Certificates of participation: the team leader downloads one PDF per member
+// ---------------------------------------------------------------------------
+/** The approved registration for a registration ID and leader phone, or an error to send. */
+function certificateTeam(body) {
+  if (!getSettings().certificateDownloads) return { code: 403, error: 'Certificates cannot be downloaded yet. Check again after the organisers open them.' };
+  if (!templateInfo().ready) return { code: 503, error: 'Certificates are not ready yet. Please try again later.' };
+  const code = clean(body?.code, 20).toUpperCase();
+  const phone = cleanPhone(body?.phone);
+  const row = REGISTRATION_ID_RE.test(code) && PHONE_RE.test(phone) ? findForCertificate.get(code, phone) : null;
+  if (!row) return { code: 404, error: 'No registration found for that ID and phone number.' };
+  if (row.status !== 'approved') {
+    return { code: 409, error: 'Certificates are only for confirmed registrations. Check your status above, or contact the coordinator.' };
+  }
+  return { row, members: certificateMembers.all(row.id) };
+}
+
+router.post(
+  '/certificates',
+  express.json({ limit: '10kb' }),
+  rateLimit({ windowMs: 10 * 60 * 1000, max: 600 }),
+  (req, res) => {
+    const team = certificateTeam(req.body);
+    if (team.error) return res.status(team.code).json({ error: team.error });
+    res.json({
+      code: team.row.code,
+      eventTitle: team.row.event_title,
+      teamName: team.row.team_name,
+      members: team.members.map((m) => ({ position: m.position, name: m.name, roll: m.roll })),
+    });
+  },
+);
+
+router.post(
+  '/certificates/pdf',
+  express.json({ limit: '10kb' }),
+  rateLimit({ windowMs: 10 * 60 * 1000, max: 1200 }),
+  async (req, res, next) => {
+    const team = certificateTeam(req.body);
+    if (team.error) return res.status(team.code).json({ error: team.error });
+    const member = team.members.find((m) => m.position === Number(req.body?.position));
+    if (!member) return res.status(404).json({ error: 'That member is not in this team.' });
+    try {
+      const pdf = await renderCertificate(member.name);
+      const file = `Ideathon-26-Certificate-${member.roll.replace(/[^A-Za-z0-9]/g, '-')}.pdf`;
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${file}"`,
+        'Cache-Control': 'private, no-store',
+      });
+      res.send(pdf);
+    } catch (err) {
+      if (err instanceof CertificateError) return res.status(400).json({ error: `${err.message} Contact the coordinator for this certificate.` });
+      next(err);
+    }
   },
 );

@@ -23,6 +23,7 @@
         <a href="#events">Events</a>
         <a href="#how">How it works</a>
         <a href="#status">Check status</a>
+        <a href="#certificates" id="nav-cert" hidden>Certificates</a>
         <a class="btn sm" href="#register">Register</a>
       </div>
     </div>
@@ -255,6 +256,25 @@
         </form>
         <div class="saved" id="saved" hidden></div>
         <div class="status-result" id="status-result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="certificates" aria-labelledby="cert-h" hidden>
+      <div class="section-title"><span class="num">05</span><h2 id="cert-h">Certificates</h2></div>
+      <div class="card">
+        <p>Download the certificate of participation for every member of your team. Enter the registration ID and the team leader's phone number used when registering.</p>
+        <form class="status-form" id="cert-form" novalidate>
+          <div class="field">
+            <label for="c-code">Registration ID</label>
+            <input id="c-code" type="text" maxlength="18" placeholder="IDT26-PP001" autocomplete="off" autocapitalize="characters">
+          </div>
+          <div class="field">
+            <label for="c-phone">Team leader's phone</label>
+            <input id="c-phone" type="tel" inputmode="numeric" maxlength="14" placeholder="10 digit number">
+          </div>
+          <button class="btn dark" type="submit" id="c-submit">Find certificates</button>
+        </form>
+        <div class="status-result" id="cert-result" aria-live="polite"></div>
       </div>
     </section>
 

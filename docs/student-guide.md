@@ -113,6 +113,13 @@ leader's phone number.
 | Confirmed | You are in. Show the registration ID at the desk on the event day. |
 | Rejected | The reason is shown. You can register again with the correct details. |
 
+## Certificates
+
+After the event, the team leader can download a certificate of participation for every member of the
+team. Open the site, go to **Certificates**, and enter the registration ID and the team leader's phone
+number. Press **Download** next to each name (or **Download all**) and send each member their PDF.
+Only confirmed registrations have certificates. The section appears once the organisers open it.
+
 ## Common problems
 
 | Problem | What to do |

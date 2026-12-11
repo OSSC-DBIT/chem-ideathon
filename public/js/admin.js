@@ -1113,6 +1113,7 @@
     $('#ce-send').hidden = job.running;
     $('#ce-send').disabled = !t.ready || !c.mail.configured || n.toSend === 0;
     $('#ce-stop').hidden = !job.running;
+    $('#ce-downloads').checked = !!c.downloads;
 
     $('#ce-problems-card').hidden = c.problems.length === 0;
     $('#ce-problems').replaceChildren(...c.problems.map((p) =>
@@ -1155,6 +1156,15 @@
     await call('/api/admin/certificates/send', { method: 'POST' });
     toast('Sending has started.');
     await loadCertificates();
+  }));
+
+  $('#ce-downloads').addEventListener('change', guard(async () => {
+    try {
+      await call('/api/admin/settings', { method: 'PUT', body: { certificateDownloads: $('#ce-downloads').checked } });
+      toast($('#ce-downloads').checked ? 'Certificates can now be downloaded on the website.' : 'Certificate downloads are off.');
+    } finally {
+      await loadCertificates();
+    }
   }));
 
   $('#ce-stop').addEventListener('click', guard(async () => {
